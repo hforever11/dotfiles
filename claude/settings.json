@@ -87,7 +87,7 @@
       "Bash(brew cleanup --prune:*)"
     ]
   },
-  "model": "claude-fable-5-2[1m]",
+  "model": "opus",
   "hooks": {
     "PostToolUse": [
       {
