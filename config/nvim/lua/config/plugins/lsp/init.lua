@@ -171,6 +171,13 @@ return {
       -- Terraform
       vim.lsp.config("terraformls", {
         filetypes = { "tf", "terraform", "terraform-vars" },
+        on_attach = function(client, bufnr)
+          -- nvim-lspconfig 既定の on_attach を置き換えるので、そこでしていた codelens の有効化をここでもする
+          vim.lsp.codelens.enable(true, { bufnr = bufnr })
+          -- terraform-ls は日本語を含む文字列の長さを UTF-8 のバイト数で返すため、色が後ろの行にはみ出す。
+          -- 色付けは treesitter で足りるので、LSP のセマンティックトークンは使わない
+          client.server_capabilities.semanticTokensProvider = nil
+        end,
       })
       -- Rust
       vim.lsp.config("rust_analyzer", {
