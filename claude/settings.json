@@ -67,7 +67,7 @@
       "Bash(nixfmt --check:*)"
     ]
   },
-  "model": "opus",
+  "model": "fable",
   "hooks": {
     "PreToolUse": [
       {
