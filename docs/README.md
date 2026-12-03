@@ -6,13 +6,11 @@
 
 - [Nix 運用メモ](nix.md)
 - [Git User Switching](git/user-switching.md)
-- [ghq Commands](ghq/COMMANDS.md)
 - [mise](mise.md)
 
 ## Shell
 
 - [Zsh Cheatsheet](zsh/cheatsheet.md)
-- [コマンドラインショートカット](zsh/shortcuts.md)
 
 ## herdr
 
