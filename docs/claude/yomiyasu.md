@@ -13,7 +13,7 @@ AI が書いた日本語のうち、不自然な比喩、主語と述語の関�
 /yomiyasu この文章を読みやすくして
 （ここに文章を貼る）
 
-/yomiyasu docs/claude/dev-style.md を読みやすくして
+/yomiyasu docs/nix.md を読みやすくして
 /yomiyasu さっき書いた PR 説明文を読みやすくして
 /yomiyasu のルールに沿って、この変更の PR 説明文を書いて
 ```

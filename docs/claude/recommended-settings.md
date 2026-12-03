@@ -133,4 +133,3 @@ Opus 5.5 │ ◐ 89% │ dotfiles │ ⎇ main │ +120 -15
 - [Settings](https://code.claude.com/docs/en/settings) / [Permissions](https://code.claude.com/docs/en/permissions) /
   [Hooks](https://code.claude.com/docs/en/hooks) / [Status Line](https://code.claude.com/docs/en/statusline) /
   [Memory & CLAUDE.md](https://code.claude.com/docs/en/memory)
-- [開発スタイル](dev-style.md)
