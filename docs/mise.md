@@ -23,6 +23,27 @@
 - `opentofu = "latest"`: `tofu` はここで管理する (nix 側に tenv は置かない)
 - `rust = { version = "stable", profile = "default", components = "rust-src" }`: stable toolchain と主要 component を揃える
 
+## ロックファイル
+
+`lockfile = true` にしてあり、解決済みのバージョンとチェックサムは `config/mise/mise.lock` に記録する。
+`node = "lts"` や `opentofu = "latest"` のような指定でも、`mise install` はここに書かれたバージョンを入れるので、
+仕事用と個人用の Mac で同じバージョンになる。
+
+`mise.lock` は自動では作られない。最初の 1 回と、バージョンを上げたいときに次を実行してコミットする。
+
+```sh
+# 今入っているバージョンで作る (2 台とも Apple Silicon なので macos-arm64 だけ記録する)
+mise lock -g --platform macos-arm64
+
+# 指定の範囲で最新に上げる (lts / latest / 3.14 などを解決し直す) → 入れる
+mise lock -g --bump
+mise install
+```
+
+- `rust = "stable"` は rustup 任せなので、チェックサムは記録されない
+- `uv` は 2026-12-03 に仕事用 Mac で `lock-time provenance verification failed` になり、記録できていない
+  (Sigstore の TUF リポジトリ `tuf-repo-cdn.sigstore.dev` に届かない)。個人用 Mac で `mise lock -g uv --platform macos-arm64` を試す
+
 ## 初期化フロー
 
 - [`config/zsh/.zshenv`](../config/zsh/.zshenv) で Homebrew の PATH を読み込んだあとに、`mise` の shim を PATH の先頭に置く

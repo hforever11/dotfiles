@@ -1,6 +1,6 @@
 [settings]
-# lockfile を有効化すると mise.lock に解決済みバージョンが記録され、
-# `latest` / `lts` 指定でも別マシンで同じバージョンが再現される。
+# 解決済みのバージョンを隣の mise.lock に記録し、`latest` / `lts` 指定でも別マシンで同じバージョンにする。
+# mise.lock は自動では作られない。作り方と更新の手順は docs/mise.md
 lockfile = true
 
 [tools]
