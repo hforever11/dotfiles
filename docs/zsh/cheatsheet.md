@@ -1,20 +1,27 @@
 # Zsh Cheatsheet
 
-シェルのエイリアス・スニペット・キーバインドのまとめ。
+シェルのキーバインド・関数・エイリアス・略語のまとめ。定義は `config/zsh/.zshrc` と
+`config/zsh-abbr/user-abbreviations` にある。
 
 ## キーバインド
 
-| キー     | 説明                                                            |
-| -------- | --------------------------------------------------------------- |
-| `Ctrl+g` | ghq + fzf でリポジトリを選択して cd                             |
-| `Ctrl+t` | ghq + fzf でリポジトリの herdr workspace を作成/フォーカス      |
-| `Ctrl+r` | fzf: コマンド履歴を fuzzy 検索                                  |
-| `Ctrl+o` | fzf でファイルを選んでコマンドラインに挿入（`fzf-file-widget`） |
+| キー            | 説明                                                            |
+| --------------- | --------------------------------------------------------------- |
+| `Ctrl+g`        | ghq + fzf でリポジトリを選択して cd                             |
+| `Ctrl+t`        | ghq + fzf でリポジトリの herdr workspace を作成/フォーカス      |
+| `Ctrl+r`        | fzf: コマンド履歴を fuzzy 検索                                  |
+| `Ctrl+o`        | fzf でファイルを選んでコマンドラインに挿入（`fzf-file-widget`） |
+| `Ctrl+x Ctrl+l` | 画面クリア（herdr の中だけ）                                    |
 
 `Ctrl+t` は既存 workspace があれば focus、無ければ作成する。詳細は [herdr Commands](../herdr/COMMANDS.md) 参照。
 
 `Ctrl+o` は fzf 標準のファイル挿入ウィジェット。`Ctrl+t` を ghq に割り当てているため
 `Ctrl+o` へ退避している。プレビューは bat（ディレクトリは eza ツリー）。
+
+herdr の中では `Ctrl+h/j/k/l` をペイン移動が先に取るので、`Ctrl+l` の画面クリアは `Ctrl+x Ctrl+l` で行う。
+
+それ以外は zsh 標準の emacs キーバインド（`bindkey -e`）のまま。ただし標準では `Ctrl+t` が文字の入れ替え、
+`Ctrl+g` が入力の取り消しなので、上の割り当てでどちらも使えなくなっている。
 
 ## fzf コマンド
 
@@ -29,6 +36,18 @@
 
 `rg-fzf` のプレビューは該当行をハイライト表示。`gco-fzf` はリモート名
 （`remotes/origin/…`）を自動で短縮するため、選ぶだけで追跡ブランチを作成できる。
+
+## そのほかの関数
+
+| コマンド                | 説明                                                                  |
+| ----------------------- | --------------------------------------------------------------------- |
+| `assume [プロファイル]` | granted で AWS のプロファイルを選び、そのシェルに一時認証情報を入れる |
+| `rebuild`               | `darwin-rebuild switch` を実行し、入れ替わったパッケージを表示する    |
+| `compdump-refresh`      | 補完のキャッシュと、各ツールの init スクリプトのキャッシュを作り直す  |
+
+- `assume` は引数なしで呼ぶと、プロファイルを一覧から選べる。認証情報は環境変数に入るので、有効なのは実行したシェルの中だけ
+- `rebuild` は切り替えの前後を `nix store diff-closures` で比べる。最後に `compdump-refresh` も呼ぶ
+  （詳細は [Nix 運用メモ](../nix.md)）
 
 ## エイリアス
 
@@ -102,16 +121,22 @@ zsh の補完関数が文脈を理解するので `git switch <Tab>` のブラ�
 
 - kubectl の補完は nix パッケージに site-functions が同梱されないため、
   zshrc が `kubectl completion zsh` を `~/.cache/zsh/completions/_kubectl` に生成してキャッシュする
-- 補完が古い/おかしいときは `rm ~/.cache/zsh/zcompdump*` して開き直す
+- 起動を速くするため、補完の一覧はキャッシュ（`~/.cache/zsh/zcompdump`）を信頼して読む。
+  新しく入れたツールの補完は自動では拾われない
+- 補完が古い/おかしいとき、ツールを入れ替えたときは `compdump-refresh` を呼ぶ（`rebuild` は自動で呼ぶ）
 
 ## ツール連携
 
-| ツール     | 役割                                                   |
-| ---------- | ------------------------------------------------------ |
-| `sheldon`  | Zsh プラグインマネージャ                               |
-| `zsh-abbr` | 略語展開（Space/Enter）                                |
-| `fzf-tab`  | Tab 補完の fzf UI 化                                   |
-| `mise`     | ランタイム管理（node/npm, python, go, rust, deno, uv） |
-| `fzf`      | fuzzy finder（`Ctrl+r` 履歴 / `Ctrl+o` ファイル挿入）  |
-| `starship` | プロンプト                                             |
-| `zoxide`   | スマート cd（`z` コマンド）                            |
+| ツール                    | 役割                                                             |
+| ------------------------- | ---------------------------------------------------------------- |
+| `sheldon`                 | Zsh プラグインマネージャ                                         |
+| `zsh-abbr`                | 略語展開（Space/Enter）                                          |
+| `fzf-tab`                 | Tab 補完の fzf UI 化                                             |
+| `zsh-autosuggestions`     | 履歴から続きの候補を薄く表示する                                 |
+| `zsh-syntax-highlighting` | 入力中のコマンドに色を付ける                                     |
+| `zsh-completions`         | 補完関数の追加                                                   |
+| `mise`                    | ランタイム管理（node/npm, python, go, rust, deno, uv, opentofu） |
+| `direnv`                  | ディレクトリごとの環境変数（`.envrc`）                           |
+| `fzf`                     | fuzzy finder（`Ctrl+r` 履歴 / `Ctrl+o` ファイル挿入）            |
+| `starship`                | プロンプト                                                       |
+| `zoxide`                  | スマート cd（`z` コマンド）                                      |
