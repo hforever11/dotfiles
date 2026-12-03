@@ -12,6 +12,7 @@
 | `CLAUDE.md` | 全プロジェクト共通の指示 (「日本語で話して下さい。」のみ) |
 | `keybindings.json` | `shift+enter` で改行、`ctrl+j` 無効 |
 | `statusline.sh` | statusline 本体 (下記) |
+| `hooks/guard.sh` | Bash/Read 前の誤操作ガード (下記) |
 | `hooks/format.sh` | Edit/Write 後の formatter (下記) |
 | `skills/commit/` | `/commit` スキル |
 
@@ -30,6 +31,7 @@ Claude Code が同期する組織スキルは `claude/skills/synced/` に書か�
 - `extraKnownMarketplaces`: yomiyasu
 - `env`: `BASH_DEFAULT_TIMEOUT_MS=180000` (3 分), `BASH_MAX_OUTPUT_LENGTH=30000` (context 消費抑制)
 - `attribution`: commit / PR とも空 (Co-Authored-By を付けない)
+- `hooks.PreToolUse`: Bash/Read の前に `~/.claude/hooks/guard.sh` (下記)
 - `hooks.PostToolUse`: Edit/Write 後に `~/.claude/hooks/format.sh` (下記)
 - `statusLine`: `~/.claude/statusline.sh` (下記)
 - `theme: custom:dotfiles` (`home/theme.nix` が生成する `~/.claude/themes/dotfiles.json`) / `tui: fullscreen` / `skipWorkflowUsageWarning: true`
@@ -40,14 +42,33 @@ Claude Code が同期する組織スキルは `claude/skills/synced/` に書か�
 - `allow` は **読み取り専用のサブコマンドだけ** (git status/diff/log…, gh の view/list, ls, rg, brew list, mise ls,
   nix search/eval/flake show/path-info, `nix build --dry-run`, `nixfmt --check` など)。
   `Bash(git:*)` のような広いワイルドカードや、実行系オプションを持つ `find` / `fd` / `gh api` は入れない
-- `deny` は **誤操作ガード**: `git push --force` 系, `git reset --hard`, `git branch -D/-d`, `git clean -fd`,
-  `rm -r` 系, `sudo rm`, `dd`, `mkfs`, `chmod -R 777`, `brew uninstall` など
+- `deny` は置かない。誤操作ガードは hook の `guard.sh` に書く (下記)
 
-deny は前方一致なので事故防止にはなるが、セキュリティ境界ではない:
+**仕事用 Mac では `permissions` が効かない。** 組織が配る設定 (`~/.claude/remote-settings.json`) に
+`allowManagedPermissionRulesOnly: true` があり、ユーザー・プロジェクトの allow / deny / ask は丸ごと無視される
+(2026-12-03 に、deny に入れていた `git branch -d` が止まらず実行されることを確認)。
+そのため上の `allow` が働くのは個人用 Mac だけで、仕事用 Mac では読み取り専用のコマンドも承認か auto mode の判定を通る。
+hook は同じ設定で制限されていないので、両方の Mac で止めたいものは hook に書く。
 
-- `&&` / `;` / `|` などの複合コマンドはサブコマンドごとに判定されるので、連結では回避できない
-- フラグなしの単発 `rm file` は deny に当たらない (承認は必ず通る)
-- 変数やコマンド置換で危険語を隠すと前方一致をすり抜ける。確実に止めたいなら PreToolUse hook か sandboxing を使う
+## hook: `guard.sh`
+
+Bash と Read の前に走り、次のものを止める (exit 2。理由は Claude に渡る)。
+
+| 対象 | 例 |
+|---|---|
+| 取り返しのつかない操作 | `rm -r`, `sudo rm`, `git push --force` 系, `git reset --hard`, `git branch -d/-D`, `git clean -f`, `dd if=`, `mkfs`, `chmod -R 777`, `brew uninstall`, `brew cleanup --prune` |
+| AWS の API | `aws` コマンド全部 (Claude からは呼ばず、ユーザーが実行する) |
+| マシン固有の git identity | `*local.gitconfig` の Read と、その名前を含む Bash コマンド |
+
+- コマンドの先頭位置 (行頭か `;` `&` `|` `$(` の直後) だけを見る。`sudo` / `env` / `VAR=値` / `then` / `do` などの前置きと `/usr/bin/` のようなパスは読み飛ばす。
+  `echo aws` や `rm file-r.txt` は通る
+- 文字列の照合なので事故防止にはなるが、セキュリティ境界ではない。`sh -c '...'`、`find -exec`、変数に隠したコマンドは通る。
+  AWS は `aws` コマンドだけを見ており、`tofu plan` や SDK 経由の呼び出しは止めない
+- 逆に、コミットメッセージやヒアドキュメントの本文でも、行頭や `;` の直後に同じ文字列があれば止まる。
+  そのときはファイルを Write / Edit で書くか、言い回しを変える
+- `jq` が無いと検査できないので、そのときは通さずに止める
+- 1 回 15〜20ms (jq を 1 回起動し、照合は bash の `[[ =~ ]]` で行う)
+- 対象を足すときは `guard.sh` に `deny "<理由>" "<正規表現>"` を 1 行足す
 
 ## hook: `format.sh`
 
