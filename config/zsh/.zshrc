@@ -228,6 +228,11 @@ function compdump-refresh() {
 }
 
 function rebuild() {
+  # 切り替え前の世代。/run/current-system はリンクなので、実体のパスを控えておく
+  local before=/run/current-system
+  before=${before:A}
   sudo darwin-rebuild switch --flake ~/ghq/github.com/hforever11/dotfiles#mac || return
+  # 増えた・消えた・バージョンが変わったパッケージを出す (変化が無ければ何も出ない)
+  nix store diff-closures "$before" /run/current-system
   compdump-refresh
 }

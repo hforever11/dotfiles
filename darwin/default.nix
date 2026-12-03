@@ -67,6 +67,7 @@
   system.defaults = {
     dock = {
       autohide = true;
+      orientation = "left";
       show-recents = false;
       tilesize = 48;
     };

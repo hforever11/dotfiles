@@ -16,7 +16,8 @@
 | 古い世代の掃除                          | `nix-collect-garbage --delete-older-than 14d`                                                 |
 
 rebuild = `sudo darwin-rebuild switch --flake ~/ghq/github.com/hforever11/dotfiles#mac`
-(zsh 関数 `rebuild` として `config/zsh/.zshrc` に登録済み。補完キャッシュの作り直しも行う)
+(zsh 関数 `rebuild` として `config/zsh/.zshrc` に登録済み。切り替えのあとに、増えた・消えた・バージョンが変わった
+パッケージを `nix store diff-closures` で表示し、補完キャッシュの作り直しも行う)
 
 ## ツール導入・削除の判断フロー
 

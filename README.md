@@ -25,6 +25,31 @@ Nix の役割は「パッケージの導入」「`config/` へのシンボリッ
 マシン固有の設定 (仕事用 git identity) だけはリポジトリ管理外で、`config/git/local.gitconfig` (gitignore) に置く。
 詳細は [Git User Switching](docs/git/user-switching.md)。
 
+## 初回セットアップ
+
+新しい Mac (Apple Silicon) に入れる手順。
+
+1. [Determinate Nix](https://docs.determinate.systems/determinate-nix/) を macOS 用インストーラで入れる
+   (Nix 本体の管理は Determinate に任せている。`darwin/default.nix` の `nix.enable = false`)
+2. [Homebrew](https://brew.sh) を入れる (nix-darwin は cask の同期だけを行い、Homebrew 本体は入れない)
+3. このリポジトリを `~/ghq/github.com/hforever11/dotfiles` に clone する。
+   ユーザー名か置き場所が違うときは `modules/identity.nix` を直す
+4. 初回だけ `darwin-rebuild` がまだ無いので、`nix run` 経由で適用する
+
+   ```sh
+   cd ~/ghq/github.com/hforever11/dotfiles
+   sudo nix run nix-darwin/master#darwin-rebuild -- switch --flake .#mac
+   ```
+
+   ターミナルを開き直すと、以降は `rebuild` で反映できる。既存のファイルと衝突したものは `.pre-nix` を付けて退避される
+
+5. Nix の外にあるものを手で設定する
+   - 仕事用 Mac だけ: 仕事用の git identity ([Git User Switching](docs/git/user-switching.md))
+   - `~/.ssh/config` と SSH 鍵 (リポジトリの管理外)
+   - 1Password の 設定 > 開発者 > CLI と連携
+   - Raycast ([Raycast 基本ガイド](docs/raycast/basics.md))
+   - Claude Code 本体 ([公式の手順](https://code.claude.com/docs/en/setup)。設定は `claude/` からリンクされる)
+
 ## Usage
 
 ```sh

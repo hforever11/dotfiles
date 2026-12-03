@@ -50,6 +50,8 @@
     gotools
     # コミット前の秘密情報の検査 (.githooks/pre-commit)
     gitleaks
+    # コマンドの実行時間を繰り返し測って比べる (zsh の起動や statusline の描画など)
+    hyperfine
 
     # ===== Containers =====
     # ランタイムは colima (colima.nix)。docker は buildx / compose プラグインと zsh 補完を同梱する
@@ -59,6 +61,11 @@
 
     # ===== Kubernetes / Infrastructure =====
     # tofu は mise 管理 (config/mise/config.toml)
+    # AWS CLI。Session Manager のプラグインは cask (darwin/homebrew.nix)
+    awscli2
+    # OpenTofu / Terraform の検査 (tflint) と、IaC やコンテナイメージの設定ミス・脆弱性の検査 (trivy)
+    tflint
+    trivy
     k9s
     fluxcd
     talosctl
