@@ -1,7 +1,12 @@
 {
   "env": {
     "BASH_DEFAULT_TIMEOUT_MS": "180000",
-    "BASH_MAX_OUTPUT_LENGTH": "30000"
+    "BASH_MAX_OUTPUT_LENGTH": "30000",
+    "AWS_CONFIG_FILE": "/dev/null",
+    "AWS_SHARED_CREDENTIALS_FILE": "/dev/null",
+    "AWS_ACCESS_KEY_ID": "",
+    "AWS_SECRET_ACCESS_KEY": "",
+    "AWS_SESSION_TOKEN": ""
   },
   "attribution": {
     "commit": "",
@@ -71,7 +76,7 @@
   "hooks": {
     "PreToolUse": [
       {
-        "matcher": "Bash|Read",
+        "matcher": "Bash|Read|Grep|Edit|Write",
         "hooks": [
           {
             "type": "command",

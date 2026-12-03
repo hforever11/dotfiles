@@ -31,7 +31,8 @@ Claude Code が同期する組織スキルは `claude/skills/synced/` に書か�
 - `extraKnownMarketplaces`: yomiyasu
 - `env`: `BASH_DEFAULT_TIMEOUT_MS=180000` (3 分), `BASH_MAX_OUTPUT_LENGTH=30000` (context 消費抑制)
 - `attribution`: commit / PR とも空 (Co-Authored-By を付けない)
-- `hooks.PreToolUse`: Bash/Read の前に `~/.claude/hooks/guard.sh` (下記)
+- `env` の `AWS_*`: Claude の環境から AWS の認証情報を外す (下記の guard.sh の節)
+- `hooks.PreToolUse`: Bash/Read/Grep/Edit/Write の前に `~/.claude/hooks/guard.sh` (下記)
 - `hooks.PostToolUse`: Edit/Write 後に `~/.claude/hooks/format.sh` (下記)
 - `statusLine`: `~/.claude/statusline.sh` (下記)
 - `theme: custom:dotfiles` (`home/theme.nix` が生成する `~/.claude/themes/dotfiles.json`) / `tui: fullscreen` / `skipWorkflowUsageWarning: true`
@@ -52,18 +53,22 @@ hook は同じ設定で制限されていないので、両方の Mac で止め�
 
 ## hook: `guard.sh`
 
-Bash と Read の前に走り、次のものを止める (exit 2。理由は Claude に渡る)。
+Bash / Read / Grep / Edit / Write の前に走り、次のものを止める (exit 2。理由は Claude に渡る)。
 
 | 対象 | 例 |
 |---|---|
 | 取り返しのつかない操作 | `rm -r`, `sudo rm`, `git push --force` 系, `git reset --hard`, `git branch -d/-D`, `git clean -f`, `dd if=`, `mkfs`, `chmod -R 777`, `brew uninstall`, `brew cleanup --prune` |
 | AWS の API | `aws` コマンド全部 (Claude からは呼ばず、ユーザーが実行する) |
-| マシン固有の git identity | `*local.gitconfig` の Read と、その名前を含む Bash コマンド |
+| マシン固有の git identity | `*local.gitconfig` を対象にした Read / Grep / Edit / Write と、その名前を含む Bash コマンド |
 
 - コマンドの先頭位置 (行頭か `;` `&` `|` `$(` の直後) だけを見る。`sudo` / `env` / `VAR=値` / `then` / `do` などの前置きと `/usr/bin/` のようなパスは読み飛ばす。
   `echo aws` や `rm file-r.txt` は通る
-- 文字列の照合なので事故防止にはなるが、セキュリティ境界ではない。`sh -c '...'`、`find -exec`、変数に隠したコマンドは通る。
-  AWS は `aws` コマンドだけを見ており、`tofu plan` や SDK 経由の呼び出しは止めない
+- `aws` だけは守るべき決まりなので広く拾う。`(` `{` `` ` `` `!` と引用符の直後 (サブシェルや `sh -c 'aws ...'`) と、
+  `xargs` / `nice` / `caffeinate` 越しも止める。そのぶん、文章の中の `(aws ...` のような書き方でも止まる
+- 文字列の照合なので事故防止にはなるが、セキュリティ境界ではない。`sh -c '...'`、`find -exec`、変数に隠したコマンドは通る
+- AWS は照合に頼らず、`settings.json` の `env` で認証情報そのものを Claude の環境から外している。
+  `AWS_CONFIG_FILE` と `AWS_SHARED_CREDENTIALS_FILE` を `/dev/null` に向け、`AWS_ACCESS_KEY_ID` などを空にしてあるので、
+  `aws` を別の形で呼んでも、`tofu plan` や SDK 経由でも認証できない。自分のターミナルには影響しない
 - 逆に、コミットメッセージやヒアドキュメントの本文でも、行頭や `;` の直後に同じ文字列があれば止まる。
   そのときはファイルを Write / Edit で書くか、言い回しを変える
 - `jq` が無いと検査できないので、そのときは通さずに止める

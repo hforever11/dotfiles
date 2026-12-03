@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# PreToolUse (Bash|Read) hook: 誤操作ガード。取り返しのつかないコマンドと、Claude に触らせないものを止める。
+# PreToolUse (Bash|Read|Grep|Edit|Write) hook: 誤操作ガード。取り返しのつかないコマンドと、Claude に触らせないものを止める。
 #
 # permissions.deny ではなく hook に書いているのは、組織の設定 (allowManagedPermissionRulesOnly) が
 # 入ったマシンでは、ユーザーの permissions が丸ごと無視されるため (docs/claude/recommended-settings.md)。
@@ -21,16 +21,16 @@ command -v jq >/dev/null 2>&1 || block "jq が無いため検査できません"
 {
   IFS= read -r tool
   target="$(cat)"
-} < <(jq -r '.tool_name, (.tool_input.command // .tool_input.file_path // "")')
+} < <(jq -r '.tool_name, (.tool_input.command // .tool_input.file_path // .tool_input.path // "")')
 
-if [ "$tool" = Read ]; then
+# Bash 以外 (Read / Grep / Edit / Write など) は、対象のパスだけを見る
+if [ "$tool" != Bash ]; then
   case "$target" in
-  *local.gitconfig) block "マシン固有の git identity (*local.gitconfig) は読まない。必要ならユーザーに確認する" ;;
+  *local.gitconfig) block "マシン固有の git identity (*local.gitconfig) には触れない。必要ならユーザーに確認する" ;;
   esac
   exit 0
 fi
 
-[ "$tool" = Bash ] || exit 0
 cmd="$target"
 
 # 照合は bash の [[ =~ ]] で行う (hook は Bash と Read のたびに走るので、grep を何度も起動しない)。
@@ -67,8 +67,14 @@ deny "brew uninstall は使わない (darwin/homebrew.nix から外して rebuil
 deny "brew cleanup --prune は使わない" "brew[[:space:]]+cleanup${args}--prune"
 
 # ===== Claude に触らせないもの =====
-# AWS の API は Claude から呼ばない。必要なコマンドはユーザーに実行してもらう
-deny "aws コマンドは Claude から実行しない。ユーザーに実行を頼む" "aws([[:space:]]|\$)"
+# AWS の API は Claude から呼ばない。必要なコマンドはユーザーに実行してもらう。
+# 守るべき決まりなので、上の操作より広く拾う: ( { ` ! と引用符の直後 (サブシェルや sh -c '...') と、
+# xargs / nice / caffeinate 越しも見る。そのぶん、文章の中の "(aws ..." のような書き方でも止まる
+quotes="'\"\`"
+aws_start="(^|[;&|(){!${quotes}${nl}])[[:space:]]*"
+aws_prefix="((command|time|nohup|exec|then|do|else)[[:space:]]+|(sudo|env|xargs|nice|caffeinate|timeout)[[:space:]]+(-[^[:space:]]+[[:space:]]+([0-9.]+[smhd]?[[:space:]]+)?|[0-9.]+[smhd]?[[:space:]]+)*|[A-Za-z_][A-Za-z0-9_]*=[^[:space:]]*[[:space:]]+)*"
+aws_re="${aws_start}${aws_prefix}${path}aws([[:space:]]|\$)"
+[[ $cmd =~ $aws_re ]] && block "aws コマンドは Claude から実行しない。ユーザーに実行を頼む"
 # マシン固有の git identity。コマンドに名前が出てきた時点で止める (cat / grep などを個別に挙げない)
 case "$cmd" in
 *local.gitconfig*) block "マシン固有の git identity (*local.gitconfig) には触れない。必要ならユーザーに確認する" ;;
