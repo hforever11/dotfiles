@@ -14,7 +14,8 @@ config/git/
 ├── personal.gitconfig       … 個人用 [user]。~/ghq/github.com/hforever11/ 配下で有効
 ├── dotfiles-repo.gitconfig  … このリポジトリだけ core.hooksPath = .githooks (pre-commit で gitleaks と nixfmt)
 ├── local.gitconfig          … マシン固有 (gitignore)。仕事用 identity の includeIf を書く
-└── work.local.gitconfig     … 仕事用 [user] (gitignore)。local.gitconfig から include される
+├── work.local.gitconfig     … 仕事用 [user] (gitignore)。local.gitconfig から include される
+└── personal-signing.local.gitconfig … 個人リポジトリの署名鍵 (gitignore)。personal.gitconfig から include される
 ```
 
 `config/git/config` の先頭:
@@ -56,6 +57,32 @@ config/git/
 
 どちらも gitignore 対象で、直リンクなので rebuild は不要（保存した時点で有効）。
 
+### 個人リポジトリのコミットに SSH 鍵で署名する
+
+GitHub で "Verified" と表示されるよう、個人リポジトリのコミットとタグに SSH 鍵で署名する。
+鍵の場所はマシンごとに違うので、設定は gitignore 対象の `config/git/personal-signing.local.gitconfig` に置く。
+
+```gitconfig
+[gpg]
+	format = ssh
+[user]
+	signingkey = ~/.ssh/<個人用の鍵>.pub
+[commit]
+	gpgsign = true
+[tag]
+	gpgsign = true
+```
+
+- このファイルは `personal.gitconfig` から include される。`personal.gitconfig` は `~/ghq/github.com/hforever11/` の
+  `includeIf` からしか読まれないので、**仕事用のリポジトリには署名も個人の鍵も及ばない**
+- ファイルが無いマシンでは Git が黙って無視し、署名なしでコミットされる (コミットは失敗しない)
+- `signingkey` には、`~/.ssh/config` で `Host github.com` に割り当てている個人用の鍵の公開鍵を書く。
+  秘密鍵が ssh-agent に載っていなくても、隣にある秘密鍵のファイルが使われる
+- `gpg.ssh.defaultKeyCommand = ssh-add -L` のような「agent の先頭の鍵を使う」設定は使わない。
+  仕事用 Mac では先頭が仕事用の鍵になり、個人のコミットに仕事用の鍵で署名してしまう
+- 同じ公開鍵を GitHub (個人アカウント) の Settings > SSH and GPG keys に **Signing Key** として登録する。
+  認証用 (Authentication Key) とは別に登録が要る。登録するまで、コミットは "Unverified" と表示される
+
 ## 動作確認
 
 ```sh
@@ -69,4 +96,7 @@ git config user.email   # → 仕事用メールアドレス
 
 # どのファイルから値が来ているか
 git config --show-origin --get-regexp '^user\.'
+
+# 署名が個人リポジトリだけで有効か (仕事リポジトリでは何も出ない)
+git config --get commit.gpgsign
 ```

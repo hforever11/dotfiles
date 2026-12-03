@@ -2,3 +2,10 @@
 [user]
 	name = ShoFukunaga
 	email = squall1tfjr@gmail.com
+
+# コミットの SSH 署名。鍵の場所はマシンごとに違うので、設定は gitignore 対象の
+# personal-signing.local.gitconfig に置く (書き方は docs/git/user-switching.md)。
+# このファイルは個人リポジトリの includeIf からしか読まれないので、署名も個人リポジトリにしか付かない。
+# 無いマシンでは Git が黙って無視し、署名なしでコミットされる
+[include]
+	path = personal-signing.local.gitconfig
