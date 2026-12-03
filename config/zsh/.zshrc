@@ -209,6 +209,18 @@ function pr-fzf() {
   [[ -n $pr ]] && gh pr checkout "$pr"
 }
 
+# granted: AWS のプロファイルを選び、このシェルに一時認証情報を入れる (assume <プロファイル>)。
+# 環境変数を書き換えるので、PATH にある assume スクリプトを子プロセスで実行せず source で読む
+function assume() {
+  local script=${commands[assume]}
+  [[ -n $script ]] || { echo "assume: granted が入っていません" >&2; return 127; }
+  export GRANTED_ALIAS_CONFIGURED=true
+  source "$script" "$@"
+  local ret=$?
+  unset GRANTED_ALIAS_CONFIGURED
+  return $ret
+}
+
 # ===== Alias =====
 alias vim='nvim'
 alias c='clear'

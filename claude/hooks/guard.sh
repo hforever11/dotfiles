@@ -68,13 +68,14 @@ deny "brew cleanup --prune は使わない" "brew[[:space:]]+cleanup${args}--pru
 
 # ===== Claude に触らせないもの =====
 # AWS の API は Claude から呼ばない。必要なコマンドはユーザーに実行してもらう。
+# aws のほか、同じく API を呼ぶ e1s (ECS の TUI) と granted (assume / assumego) も対象にする。
 # 守るべき決まりなので、上の操作より広く拾う: ( { ` ! と引用符の直後 (サブシェルや sh -c '...') と、
 # xargs / nice / caffeinate 越しも見る。そのぶん、文章の中の "(aws ..." のような書き方でも止まる
 quotes="'\"\`"
 aws_start="(^|[;&|(){!${quotes}${nl}])[[:space:]]*"
-aws_prefix="((command|time|nohup|exec|then|do|else)[[:space:]]+|(sudo|env|xargs|nice|caffeinate|timeout)[[:space:]]+(-[^[:space:]]+[[:space:]]+([0-9.]+[smhd]?[[:space:]]+)?|[0-9.]+[smhd]?[[:space:]]+)*|[A-Za-z_][A-Za-z0-9_]*=[^[:space:]]*[[:space:]]+)*"
-aws_re="${aws_start}${aws_prefix}${path}aws([[:space:]]|\$)"
-[[ $cmd =~ $aws_re ]] && block "aws コマンドは Claude から実行しない。ユーザーに実行を頼む"
+aws_prefix="((command|time|nohup|exec|then|do|else|source|\\.)[[:space:]]+|(sudo|env|xargs|nice|caffeinate|timeout)[[:space:]]+(-[^[:space:]]+[[:space:]]+([0-9.]+[smhd]?[[:space:]]+)?|[0-9.]+[smhd]?[[:space:]]+)*|[A-Za-z_][A-Za-z0-9_]*=[^[:space:]]*[[:space:]]+)*"
+aws_re="${aws_start}${aws_prefix}${path}(aws|e1s|granted|assume|assumego)([[:space:]]|\$)"
+[[ $cmd =~ $aws_re ]] && block "AWS の API を呼ぶコマンド (aws / e1s / granted / assume) は Claude から実行しない。ユーザーに実行を頼む"
 # マシン固有の git identity。コマンドに名前が出てきた時点で止める (cat / grep などを個別に挙げない)
 case "$cmd" in
 *local.gitconfig*) block "マシン固有の git identity (*local.gitconfig) には触れない。必要ならユーザーに確認する" ;;

@@ -52,17 +52,29 @@
     gitleaks
     # コマンドの実行時間を繰り返し測って比べる (zsh の起動や statusline の描画など)
     hyperfine
+    # GitHub Actions のワークフローの検査。actionlint は構文と式、zizmor はセキュリティ上の書き方を見る
+    actionlint
+    zizmor
+    # JSON を折りたたみながら読む (jq で絞る前に全体の構造を見る)
+    jless
+    # ディスクを使っているディレクトリを大きい順に出す
+    dust
 
     # ===== Containers =====
     # ランタイムは colima (colima.nix)。docker は buildx / compose プラグインと zsh 補完を同梱する
     docker
     docker-credential-helpers # credsStore = osxkeychain
     lazydocker
+    hadolint # Dockerfile の検査
 
     # ===== Kubernetes / Infrastructure =====
     # tofu は mise 管理 (config/mise/config.toml)
     # AWS CLI。Session Manager のプラグインは cask (darwin/homebrew.nix)
     awscli2
+    # AWS のプロファイルを選んで一時認証情報を取る (assume)。シェルへの組み込みは .zshrc
+    granted
+    # ECS のクラスター・サービス・タスク・ログを k9s のようにたどる TUI
+    e1s
     # OpenTofu / Terraform の検査 (tflint) と、IaC やコンテナイメージの設定ミス・脆弱性の検査 (trivy)
     tflint
     trivy

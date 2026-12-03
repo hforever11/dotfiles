@@ -58,17 +58,18 @@ Bash / Read / Grep / Edit / Write の前に走り、次のものを止める (ex
 | 対象 | 例 |
 |---|---|
 | 取り返しのつかない操作 | `rm -r`, `sudo rm`, `git push --force` 系, `git reset --hard`, `git branch -d/-D`, `git clean -f`, `dd if=`, `mkfs`, `chmod -R 777`, `brew uninstall`, `brew cleanup --prune` |
-| AWS の API | `aws` コマンド全部 (Claude からは呼ばず、ユーザーが実行する) |
+| AWS の API | `aws` / `e1s` / `granted` / `assume` (`source assume` も含む)。Claude からは呼ばず、ユーザーが実行する |
 | マシン固有の git identity | `*local.gitconfig` を対象にした Read / Grep / Edit / Write と、その名前を含む Bash コマンド |
 
 - コマンドの先頭位置 (行頭か `;` `&` `|` `$(` の直後) だけを見る。`sudo` / `env` / `VAR=値` / `then` / `do` などの前置きと `/usr/bin/` のようなパスは読み飛ばす。
   `echo aws` や `rm file-r.txt` は通る
-- `aws` だけは守るべき決まりなので広く拾う。`(` `{` `` ` `` `!` と引用符の直後 (サブシェルや `sh -c 'aws ...'`) と、
-  `xargs` / `nice` / `caffeinate` 越しも止める。そのぶん、文章の中の `(aws ...` のような書き方でも止まる
+- AWS の API を呼ぶコマンドだけは守るべき決まりなので広く拾う。`(` `{` `` ` `` `!` と引用符の直後 (サブシェルや `sh -c 'aws ...'`) と、
+  `xargs` / `nice` / `caffeinate` 越しも止める。そのぶん、文章の中の `(aws ...` や `"assume ...` のような書き方でも止まる
 - 文字列の照合なので事故防止にはなるが、セキュリティ境界ではない。`sh -c '...'`、`find -exec`、変数に隠したコマンドは通る
 - AWS は照合に頼らず、`settings.json` の `env` で認証情報そのものを Claude の環境から外している。
   `AWS_CONFIG_FILE` と `AWS_SHARED_CREDENTIALS_FILE` を `/dev/null` に向け、`AWS_ACCESS_KEY_ID` などを空にしてあるので、
-  `aws` を別の形で呼んでも、`tofu plan` や SDK 経由でも認証できない。自分のターミナルには影響しない
+  `aws` を別の形で呼んでも、`tofu plan` や SDK 経由でも認証できない。プロファイルが見えないので `e1s` と `assume` も同じ。
+  自分のターミナルには影響しない
 - 逆に、コミットメッセージやヒアドキュメントの本文でも、行頭や `;` の直後に同じ文字列があれば止まる。
   そのときはファイルを Write / Edit で書くか、言い回しを変える
 - `jq` が無いと検査できないので、そのときは通さずに止める
