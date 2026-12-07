@@ -65,7 +65,9 @@
     docker
     docker-credential-helpers # credsStore = osxkeychain
     lazydocker
-    hadolint # Dockerfile の検査
+    # hadolint は nixpkgs 2026-12-01 時点で依存 (spdx / language-docker) がビルドできないので一時的に外している。
+    # nixpkgs で直ったら戻す
+    # hadolint # Dockerfile の検査
 
     # ===== Kubernetes / Infrastructure =====
     # tofu は mise 管理 (config/mise/config.toml)
