@@ -32,8 +32,8 @@ config/git/
 `local.gitconfig` が無いマシンでは Git が黙って無視するので、個人用マシンでは作らなくてよい。
 
 **SSH 鍵の切り替えはこの仕組みの対象外**。SSH 鍵は `~/.ssh/config` の
-ホストエイリアス（`github.com` / `github.com-ktd` など、`IdentitiesOnly yes` +
-`IdentityFile` で個別指定）で、リモート URL 側 (`git@github.com-ktd:org/repo.git`) を
+ホストエイリアス（`github.com` / `github.com-work` など、`IdentitiesOnly yes` +
+`IdentityFile` で個別指定）で、リモート URL 側 (`git@github.com-work:org/repo.git`) を
 使い分けて選択する。この `~/.ssh/config` はこのリポジトリの管理外（マシンごとに手動管理）。
 
 ## セットアップ
